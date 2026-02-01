@@ -1,4 +1,4 @@
-package com.manhduc205.ezgear.repositories.cart;
+package com.manhduc205.ezgear.repositories;
 
 import com.manhduc205.ezgear.models.cart.Cart;
 import org.springframework.data.mongodb.repository.MongoRepository;

@@ -9,16 +9,14 @@ import com.manhduc205.ezgear.dtos.responses.CartResponse;
 import com.manhduc205.ezgear.dtos.responses.CheckoutItemResponse;
 import com.manhduc205.ezgear.dtos.responses.CartCheckoutPreviewResponse;
 import com.manhduc205.ezgear.exceptions.RequestException;
-import com.manhduc205.ezgear.models.CustomerAddress;
 import com.manhduc205.ezgear.models.Product;
 import com.manhduc205.ezgear.models.ProductSKU;
 import com.manhduc205.ezgear.models.Warehouse;
 import com.manhduc205.ezgear.models.cart.Cart;
 import com.manhduc205.ezgear.models.cart.CartItem;
-import com.manhduc205.ezgear.repositories.CustomerAddressRepository;
 import com.manhduc205.ezgear.repositories.ProductSkuRepository;
 import com.manhduc205.ezgear.repositories.WarehouseRepository;
-import com.manhduc205.ezgear.repositories.cart.CartRepository;
+import com.manhduc205.ezgear.repositories.CartRepository;
 import com.manhduc205.ezgear.services.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -278,7 +276,7 @@ public class CartServiceImpl implements CartService {
         int availableInProvince = productStockService.getAvailableInProvince(skuId, provinceId);
 
         if (quantity > availableInProvince) {
-            throw new RequestException(Translator.toLocale("error.cart.sku_out_of_stock_in_area", skuId));
+            throw new RequestException(Translator.toLocale("error.cart.sku_out_of_stock_in_area"));
         }
     }
 

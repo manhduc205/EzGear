@@ -31,6 +31,7 @@ public class OrderResponse {
     @Data
     @Builder
     public static class OrderItemResponse {
+        private Long skuId;
         private Long productId;
         private String productName;
         private String skuName;

@@ -27,7 +27,7 @@ public class StockTransferController {
     }
 
     @PostMapping
-    public ResponseEntity<StockTransfer> createTransfer(@RequestBody StockTransferRequest req, @AuthenticationPrincipal CustomUserDetails user) {
+    public ResponseEntity<StockTransferResponse> createTransfer(@RequestBody StockTransferRequest req, @AuthenticationPrincipal CustomUserDetails user) {
         return ResponseEntity.ok(transferService.createTransfer(req, user.getId()));
     }
 
@@ -46,5 +46,10 @@ public class StockTransferController {
     public ResponseEntity<String> cancelTransfer(@PathVariable Long id, @AuthenticationPrincipal CustomUserDetails user) {
         transferService.cancelTransfer(id, user.getId());
         return ResponseEntity.ok("Đã hủy phiếu chuyển kho thành công.");
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<StockTransferResponse> getById(@PathVariable Long id, @AuthenticationPrincipal CustomUserDetails user) {
+        return ResponseEntity.ok(transferService.getById(id, user.getId()));
     }
 }

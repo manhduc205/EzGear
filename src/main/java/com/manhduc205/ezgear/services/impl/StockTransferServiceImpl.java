@@ -36,7 +36,7 @@ public class StockTransferServiceImpl implements StockTransferService {
 
     @Override
     @Transactional
-    public StockTransfer createTransfer(StockTransferRequest req, Long userId) {
+    public StockTransferResponse createTransfer(StockTransferRequest req, Long userId) {
         if (req.getFromWarehouseId().equals(req.getToWarehouseId())) {
             throw new RequestException(Translator.toLocale("error.stock_transfer.same_warehouses"));
         }
@@ -90,7 +90,8 @@ public class StockTransferServiceImpl implements StockTransferService {
         }
 
         transfer.setItems(items);
-        return stockTransferRepository.save(transfer);
+        StockTransfer saved = stockTransferRepository.save(transfer);
+        return mapToResponse(saved);
     }
 
     // TỰ ĐỘNG TẠO PHIẾU ( OrderService)
@@ -267,6 +268,23 @@ public class StockTransferServiceImpl implements StockTransferService {
                 .collect(Collectors.toList());
     }
 
+    @Override
+    public StockTransferResponse getById(Long id, Long userId) {
+        User user = userService.getUserById(userId);
+        StockTransfer transfer = stockTransferRepository.findById(id)
+                .orElseThrow(() -> new RequestException(Translator.toLocale("error.stock_transfer.not_found")));
+
+        if (!userService.isSysAdmin(user)) {
+            Long userBranchId = user.getBranchId();
+            Long fromBranchId = transfer.getFromWarehouse() != null && transfer.getFromWarehouse().getBranch() != null ? transfer.getFromWarehouse().getBranch().getId() : null;
+            Long toBranchId = transfer.getToWarehouse() != null && transfer.getToWarehouse().getBranch() != null ? transfer.getToWarehouse().getBranch().getId() : null;
+
+            if (userBranchId == null || (!userBranchId.equals(fromBranchId) && !userBranchId.equals(toBranchId))) {
+                 throw new RequestException(Translator.toLocale("error.stock_transfer.access_denied"));
+            }
+        }
+        return mapToResponse(transfer);
+    }
 
     private StockTransferResponse mapToResponse(StockTransfer t) {
         // Map chi tiết items

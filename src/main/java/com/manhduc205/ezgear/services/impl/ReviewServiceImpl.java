@@ -34,6 +34,7 @@ public class ReviewServiceImpl implements ReviewService {
     private final ProductRepository productRepository;
     private final OrderItemRepository orderItemRepository;
     private final ReviewImageRepository reviewImageRepository;
+    private final ProductSkuRepository productSkuRepository;
     private final UserService userService;
     private final CloudinaryService cloudinaryService;
 
@@ -41,9 +42,9 @@ public class ReviewServiceImpl implements ReviewService {
     @Transactional(rollbackFor = Exception.class) // Rollback nếu upload ảnh lỗi
     public void createReview(Long userId, ReviewRequest req, List<MultipartFile> files) throws IOException {
         User user = userService.getUserById(userId);
-
-        OrderItem orderItem = orderItemRepository.findById(req.getOrderItemId())
-                .orElseThrow(() -> new RequestException(Translator.toLocale("error.review.invalid_order_item")));
+        System.out.println(">>> [DEBUG REVIEW] UserId: " + userId + " | OrderId: " + req.getOrderId() + " | SkuId: " + req.getSkuId());
+        OrderItem orderItem = orderItemRepository.findByOrderIdAndSkuId(req.getOrderId(), req.getSkuId())
+                .orElseThrow(() -> new RequestException(Translator.toLocale("error.review.invalid_order_item")));;
 
         if (!orderItem.getOrder().getUserId().equals(userId)) {
             throw new RequestException(Translator.toLocale("error.review.access_denied"));
@@ -53,12 +54,14 @@ public class ReviewServiceImpl implements ReviewService {
             throw new RequestException(Translator.toLocale("error.review.order_not_completed"));
         }
 
-        if (reviewRepository.existsByOrderItemId(req.getOrderItemId())) {
+        if (reviewRepository.existsByOrderItemId(orderItem.getId())) {
             throw new RequestException(Translator.toLocale("error.review.already_exists"));
         }
 
-        Product product = productRepository.findById(req.getProductId())
-                .orElseThrow(() -> new RequestException(Translator.toLocale("error.product.not_found")));
+        ProductSKU sku = productSkuRepository.findById(req.getSkuId())
+                .orElseThrow(() -> new RequestException(Translator.toLocale("error.sku.not_found")));
+
+        Product product = sku.getProduct();
 
         Review review = Review.builder()
                 .user(user)
@@ -72,42 +75,14 @@ public class ReviewServiceImpl implements ReviewService {
         Review savedReview = reviewRepository.save(review);
 
         if (files != null && !files.isEmpty()) {
-            // Giới hạn tối đa 5 ảnh
-            if (files.size() > 5) {
-                throw new IllegalArgumentException(Translator.toLocale("error.review.too_many_images"));
-            }
+            if (files.size() > 5) throw new IllegalArgumentException(Translator.toLocale("error.review.too_many_images"));
 
-            List<ReviewImage> reviewImages = new ArrayList<>();
+            List<ReviewImage> reviewImages = files.stream()
+                    .filter(file -> file.getSize() > 0)
+                    .map(file -> uploadAndCreateImageEntity(file, review)) // Tách hàm con cho gọn
+                    .collect(Collectors.toList());
 
-            for (MultipartFile file : files) {
-                if (file.getSize() == 0) continue;
-
-                // Validate Size > 10MB
-                if (file.getSize() > 10 * 1024 * 1024) {
-                    throw new IllegalArgumentException(Translator.toLocale("error.file_size_too_large_10mb"));
-                }
-
-                // Validate Content Type
-                String contentType = file.getContentType();
-                if (contentType == null || !contentType.startsWith("image/")) {
-                    throw new IllegalArgumentException(Translator.toLocale("error.file_must_be_image"));
-                }
-
-                // Upload lên Cloudinary
-                String imageUrl = cloudinaryService.uploadFile(file);
-
-                // Tạo Entity ReviewImage
-                ReviewImage reviewImage = ReviewImage.builder()
-                        .review(savedReview) // Link với review cha
-                        .imageUrl(imageUrl)
-                        .build();
-
-                reviewImages.add(reviewImage);
-            }
-
-            if (!reviewImages.isEmpty()) {
-                reviewImageRepository.saveAll(reviewImages);
-            }
+            reviewImageRepository.saveAll(reviewImages);
         }
 
         updateProductRating(product);
@@ -133,24 +108,37 @@ public class ReviewServiceImpl implements ReviewService {
             }
             review.getImages().clear();
 
-            for (MultipartFile file : files) {
-                if (file.getSize() == 0) continue;
-                if (file.getSize() > 10 * 1024 * 1024) throw new IllegalArgumentException("File too large");
-                String imageUrl = cloudinaryService.uploadFile(file);
-
-                ReviewImage newImg = ReviewImage.builder()
-                        .review(review)
-                        .imageUrl(imageUrl)
-                        .build();
-                review.getImages().add(newImg);
-            }
+            if(files.size() > 5) throw new IllegalArgumentException(Translator.toLocale("error.review.too_many_images"));
+            List<ReviewImage> newImages = files.stream()
+                    .filter(file -> file.getSize() > 0)
+                    .map(file -> uploadAndCreateImageEntity(file, review))
+                    .collect(Collectors.toList());
+            review.getImages().addAll(newImages);
         }
 
         reviewRepository.save(review);
 
         updateProductRating(review.getProduct());
     }
+    private ReviewImage uploadAndCreateImageEntity(MultipartFile file, Review review) {
+        try {
+            if (file.getSize() > 10 * 1024 * 1024)
+                throw new IllegalArgumentException(Translator.toLocale("error.file_size_too_large_10mb"));
 
+            String contentType = file.getContentType();
+            if (contentType == null || !contentType.startsWith("image/"))
+                throw new IllegalArgumentException(Translator.toLocale("error.file_must_be_image"));
+
+            String imageUrl = cloudinaryService.uploadFile(file);
+
+            return ReviewImage.builder()
+                    .review(review)
+                    .imageUrl(imageUrl)
+                    .build();
+        } catch (IOException e) {
+            throw new RuntimeException("Upload failed", e);
+        }
+    }
     @Override
     @Transactional
     public void replyReview(Long reviewId, String replyContent) {

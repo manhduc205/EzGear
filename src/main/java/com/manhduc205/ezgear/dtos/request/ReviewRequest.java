@@ -5,8 +5,8 @@ import java.util.List;
 
 @Data
 public class ReviewRequest {
-    private Long productId;
-    private Long orderItemId;
+    private Long skuId;
+    private Long orderId;
     private Integer rating;
     private String comment;
     private List<String> imageUrls;

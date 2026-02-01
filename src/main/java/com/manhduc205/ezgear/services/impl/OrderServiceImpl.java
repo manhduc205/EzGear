@@ -324,6 +324,7 @@ public class OrderServiceImpl implements OrderService {
 
         List<OrderResponse.OrderItemResponse> itemResponses = order.getItems().stream()
                 .map(item -> OrderResponse.OrderItemResponse.builder()
+                        .skuId(item.getSkuId())
                         .productId(item.getProductId())
                         .productName(item.getProductNameSnapshot()) // Lấy tên lúc mua
                         .skuName(item.getSkuNameSnapshot())         // Lấy phân loại lúc mua

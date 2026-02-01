@@ -5,6 +5,7 @@ import com.google.api.client.googleapis.auth.oauth2.GoogleIdTokenVerifier;
 import com.google.api.client.http.javanet.NetHttpTransport;
 import com.google.api.client.json.gson.GsonFactory;
 import com.manhduc205.ezgear.components.JwtTokenUtil;
+import com.manhduc205.ezgear.components.Translator;
 
 import com.manhduc205.ezgear.dtos.request.LoginRequest;
 import com.manhduc205.ezgear.dtos.request.LogoutRequest;
@@ -27,6 +28,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -87,19 +89,26 @@ public class AuthServiceImpl implements AuthService {
     public AuthResponse authenticateUser(LoginRequest request) {
         log.info("Authenticating user: {}", request.getEmail());
 
-        Authentication authentication = authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(
-                        request.getEmail(),
-                        request.getPassword()
-                )
-        );
+        try {
+            Authentication authentication = authenticationManager.authenticate(
+                    new UsernamePasswordAuthenticationToken(
+                            request.getEmail(),
+                            request.getPassword()
+                    )
+            );
 
-        SecurityContextHolder.getContext().setAuthentication(authentication);
+            SecurityContextHolder.getContext().setAuthentication(authentication);
 
-        User user = userService.findByEmail(request.getEmail())
-                .orElseThrow(() -> new UsernameNotFoundException("User not found"));
+            User user = userService.findByEmail(request.getEmail())
+                    .orElseThrow(() -> new UsernameNotFoundException("User not found"));
 
-        return generateAuthResponse(user,authentication);
+            return generateAuthResponse(user, authentication);
+        } catch (BadCredentialsException | UsernameNotFoundException e) {
+             throw new RequestException(Translator.toLocale("error.user.login.bad_credentials"));
+        } catch (Exception e) {
+             log.error("Login failed unexpectedly: ", e);
+             throw new RequestException(Translator.toLocale("error.user.login.bad_credentials"));
+        }
     }
 
     @Override
