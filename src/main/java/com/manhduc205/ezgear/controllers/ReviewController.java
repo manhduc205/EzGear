@@ -112,4 +112,22 @@ public class ReviewController {
                     .build());
         }
     }
+
+    @GetMapping("/product/{productId}/statistics")
+    public ResponseEntity<?> getReviewStatistics(@PathVariable Long productId) {
+        try {
+            var stats = reviewService.getReviewStatistics(productId);
+
+            return ResponseEntity.ok(ApiResponse.builder()
+                    .success(true)
+                    .message("Get review statistics successfully")
+                    .payload(stats)
+                    .build());
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(ApiResponse.builder()
+                    .success(false)
+                    .message(e.getMessage())
+                    .build());
+        }
+    }
 }

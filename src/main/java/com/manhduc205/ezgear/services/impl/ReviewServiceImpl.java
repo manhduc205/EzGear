@@ -2,6 +2,7 @@ package com.manhduc205.ezgear.services.impl;
 
 import com.manhduc205.ezgear.components.Translator;
 import com.manhduc205.ezgear.dtos.request.ReviewRequest;
+import com.manhduc205.ezgear.dtos.responses.ProductReviewStatsResponse;
 import com.manhduc205.ezgear.dtos.responses.ReviewResponse;
 import com.manhduc205.ezgear.enums.OrderStatus;
 import com.manhduc205.ezgear.enums.ReviewStatus;
@@ -23,7 +24,9 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Service
@@ -158,7 +161,30 @@ public class ReviewServiceImpl implements ReviewService {
         return reviewPage.map(this::toResponse);
     }
 
+    @Override
+    public ProductReviewStatsResponse getReviewStatistics(Long productId) {
+        Product product = productRepository.findById(productId)
+                .orElseThrow(() -> new DataNotFoundException(Translator.toLocale("error.product.not_found")));
 
+        List<Object[]> rawData = reviewRepository.countReviewsByRating(productId, ReviewStatus.APPROVED);
+
+        Map<Integer, Long> ratingCount = new HashMap<>();
+        for (int i = 1; i <= 5; i++) {
+            ratingCount.put(i, 0L);
+        }
+
+        for (Object[] row : rawData) {
+            int rating = (int) row[0];
+            long count = (long) row[1];
+            ratingCount.put(rating, count);
+        }
+
+        return ProductReviewStatsResponse.builder()
+                .averageRating(product.getRatingAverage() != null ? product.getRatingAverage() : 0.0)
+                .totalReviews(product.getReviewCount() != null ? product.getReviewCount() : 0)
+                .ratingCount(ratingCount)
+                .build();
+    }
     private void updateProductRating(Product product) {
         // Lấy tất cả review đã approve của sản phẩm
         List<Review> reviews = reviewRepository.findByProductIdAndStatus(product.getId(), ReviewStatus.APPROVED);

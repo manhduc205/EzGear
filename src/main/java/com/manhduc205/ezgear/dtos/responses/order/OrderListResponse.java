@@ -10,10 +10,11 @@ import java.util.List;
 public class OrderListResponse {
     private Long id;
     private String orderCode;
-    private String status;          // Trạng thái đơn
-    private String paymentStatus;   // Trạng thái thanh toán
-    private String paymentMethod;   // Phương thức thanh toán
-    private Long grandTotal;        // Tổng thanh toán (Số to nhất)
+    private String status;
+    private String paymentStatus;
+    private String paymentMethod;
+    private String receiverName;
+    private Long grandTotal;
     private LocalDateTime createdAt;
     private List<OrderListItem> items;
 

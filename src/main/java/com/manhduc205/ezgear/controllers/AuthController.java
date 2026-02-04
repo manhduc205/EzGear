@@ -4,6 +4,7 @@ import com.manhduc205.ezgear.components.Translator;
 import com.manhduc205.ezgear.dtos.UserDTO;
 import com.manhduc205.ezgear.dtos.request.LoginRequest;
 import com.manhduc205.ezgear.dtos.request.LogoutRequest;
+import com.manhduc205.ezgear.dtos.request.RefreshTokenRequest;
 import com.manhduc205.ezgear.dtos.request.SocialLoginRequest;
 import com.manhduc205.ezgear.dtos.responses.ApiResponse;
 import com.manhduc205.ezgear.dtos.responses.AuthResponse;
@@ -25,6 +26,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/auth")
@@ -95,6 +97,16 @@ public class AuthController {
         return ResponseEntity.ok(ApiResponse.builder()
                 .success(true)
                 .message("Logged out successfully")
+                .build());
+    }
+
+    @PostMapping("/refresh-token")
+    public ResponseEntity<ApiResponse> refreshToken(@Valid @RequestBody RefreshTokenRequest request) {
+        AuthResponse authResponse = authService.refreshToken(request.getRefreshToken());
+        return ResponseEntity.ok(ApiResponse.builder()
+                .success(true)
+                .message("Refresh token successfully")
+                .payload(authResponse)
                 .build());
     }
 }

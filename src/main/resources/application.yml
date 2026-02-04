@@ -12,10 +12,9 @@ spring:
       enabled: true
 
   datasource:
-    url: jdbc:mysql://localhost:3306/ecommerce?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&characterEncoding=UTF-8&connectionCollation=utf8mb4_unicode_ci
-    username: root
-    password: 123456
-#    password: ${DB_PASSWORD}
+    url: ${SPRING_DATASOURCE_URL:jdbc:mysql://localhost:3306/ecommerce?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&characterEncoding=UTF-8&connectionCollation=utf8mb4_unicode_ci}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:123456}
     driver-class-name: com.mysql.cj.jdbc.Driver
 
   jpa:
@@ -33,13 +32,13 @@ spring:
       max-request-size: 20MB
 
   elasticsearch:
-    uris: http://localhost:9200
+    uris: ${SPRING_ELASTICSEARCH_URIS:http://localhost:9200}
     connection-timeout: 10s
     socket-timeout: 60s
   data:
     redis:
-      host: localhost
-      port: 6379
+      host: ${SPRING_DATA_REDIS_HOST:localhost}
+      port: ${SPRING_DATA_REDIS_PORT:6379}
       timeout: 60000
       enabled: false
 
@@ -96,8 +95,8 @@ ghn:
     staging: ${GHN_STAGING_SHOP_ID}
     production: ${GHN_PRODUCTION_SHOP_ID}
 vnpay:
-  tmnCode: 2NXP4AJZ           # mã merchant VNPay cấp
-  hashSecret: 98TOBQT0FCTVIBL19AU4ANDOWOYL1FUO     # chuỗi bí mật dùng để ký
+  tmnCode: XH7151UH           # mã merchant VNPay cấp
+  hashSecret: LZBAKJY03QIIOD4UBY981Z9LEDY5ZX9W     # chuỗi bí mật dùng để ký
   payUrl: https://sandbox.vnpayment.vn/paymentv2/vpcpay.html
   returnUrl: http://localhost:8080/api/payment/vnpay/return
   callbackUrl: http://localhost:8080/api/payment/vnpay/callback

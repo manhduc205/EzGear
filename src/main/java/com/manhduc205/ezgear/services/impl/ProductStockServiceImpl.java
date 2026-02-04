@@ -389,15 +389,12 @@ public class ProductStockServiceImpl implements ProductStockService {
 
     @Override
     public List<BranchStockResponse> getStockLocations(Long skuId, Integer provinceId, Integer districtId) {
-        // 1. Gọi Repo lấy dữ liệu thô
         List<ProductStock> stocks = productStockRepository.findStockLocations(skuId, provinceId, districtId);
 
-        // 2. Convert sang DTO
         return stocks.stream().map(ps -> {
             Warehouse w = ps.getWarehouse();
-            Branch b = w.getBranch(); // Lấy thông tin từ Branch
+            Branch b = w.getBranch();
 
-            // Logic ghép địa chỉ từ Branch
             String fullAddress = buildBranchAddress(b);
 
             return BranchStockResponse.builder()

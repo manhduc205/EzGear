@@ -9,7 +9,7 @@ import org.springframework.data.domain.Pageable;
 public interface InvoiceService {
     Invoice createInvoice(Long orderId);
     InvoiceResponse getInvoiceById(Long id);
-    InvoiceResponse getInvoiceByOrderId(Long orderId);
+    InvoiceResponse getInvoiceByOrderId(Long orderId, Long requesterId);
     void markInvoiceAsPaid(Long invoiceId);
     Page<InvoiceResponse> searchInvoices(InvoiceSearchRequest request, Pageable pageable);
 }

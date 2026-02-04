@@ -10,4 +10,5 @@ public interface AuthService {
     void logout(LogoutRequest request);
     AuthResponse loginWithGoogle(SocialLoginRequest request);
     AuthResponse loginWithFacebook(SocialLoginRequest request);
+    AuthResponse refreshToken(String refreshToken);
 }

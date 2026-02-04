@@ -4,6 +4,8 @@ import com.manhduc205.ezgear.components.Translator;
 import com.manhduc205.ezgear.dtos.request.InvoiceSearchRequest;
 import com.manhduc205.ezgear.dtos.responses.invoice.InvoiceResponse;
 import com.manhduc205.ezgear.enums.InvoiceStatus;
+import com.manhduc205.ezgear.exceptions.AccessDeniedException;
+import com.manhduc205.ezgear.exceptions.DataNotFoundException;
 import com.manhduc205.ezgear.exceptions.RequestException;
 import com.manhduc205.ezgear.models.Invoice;
 import com.manhduc205.ezgear.models.InvoiceItem;
@@ -112,9 +114,23 @@ public class InvoiceServiceImpl implements InvoiceService {
     }
 
     @Override
-    public InvoiceResponse getInvoiceByOrderId(Long orderId) {
+    public InvoiceResponse getInvoiceByOrderId(Long orderId, Long requesterId) {
         Invoice invoice = invoiceRepository.findByOrderId(orderId)
-                .orElseThrow(() -> new RuntimeException(Translator.toLocale("error.invoice.not_exists_for_order")));
+                .orElseThrow(() -> new DataNotFoundException(Translator.toLocale("error.invoice.not_exists_for_order")));
+
+        User requester = userRepository.findById(requesterId)
+                .orElseThrow(() -> new DataNotFoundException(Translator.toLocale("error.user.not_found")));
+
+        boolean isAdmin = requester.getUserRoles().stream()
+                .anyMatch(ur -> ur.getRole().getCode().equalsIgnoreCase("ADMIN")
+                        || ur.getRole().getCode().equalsIgnoreCase("SYS_ADMIN"));
+
+        Long ownerId = invoice.getOrder().getUserId();
+
+        if (!isAdmin && !requesterId.equals(ownerId)) {
+            throw new AccessDeniedException(Translator.toLocale("error.invoice.access_denied"));
+        }
+
         return mapToResponse(invoice);
     }
     // Cập nhật trạng thái thanh toán (Dùng cho Webhook COD)

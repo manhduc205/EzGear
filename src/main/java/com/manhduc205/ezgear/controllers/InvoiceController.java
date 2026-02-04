@@ -3,6 +3,7 @@ package com.manhduc205.ezgear.controllers;
 import com.manhduc205.ezgear.dtos.request.InvoiceSearchRequest;
 import com.manhduc205.ezgear.dtos.responses.ApiResponse;
 import com.manhduc205.ezgear.dtos.responses.invoice.InvoiceResponse;
+import com.manhduc205.ezgear.security.CustomUserDetails;
 import com.manhduc205.ezgear.services.InvoiceService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -11,6 +12,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -47,10 +49,10 @@ public class InvoiceController {
                 .build());
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'SYS_ADMIN')")
+
     @GetMapping("/order/{orderId}")
-    public ResponseEntity<?> getInvoiceByOrderId(@PathVariable Long orderId) {
-        InvoiceResponse invoice = invoiceService.getInvoiceByOrderId(orderId);
+    public ResponseEntity<?> getInvoiceByOrderId(@PathVariable Long orderId, @AuthenticationPrincipal CustomUserDetails user) {
+        InvoiceResponse invoice = invoiceService.getInvoiceByOrderId(orderId, user.getId());
         return ResponseEntity.ok(ApiResponse.builder()
                 .success(true)
                 .payload(invoice)
@@ -69,7 +71,7 @@ public class InvoiceController {
                 .build());
     }
 
-    // đáng lẽ ra là tự động từ webhook ghn nhưng cứ làm k thừa
+    // đáng lẽ ra là tự động từ webhook ghn nhưng cứ làm
     @PreAuthorize("hasAnyRole('ADMIN', 'SYS_ADMIN')")
     @PutMapping("/{id}/mark-paid")
     public ResponseEntity<?> markAsPaid(@PathVariable Long id) {

@@ -1,9 +1,11 @@
 package com.manhduc205.ezgear.services.impl;
 
+import com.google.api.client.googleapis.auth.oauth2.GoogleCredential;
 import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken;
 import com.google.api.client.googleapis.auth.oauth2.GoogleIdTokenVerifier;
 import com.google.api.client.http.javanet.NetHttpTransport;
 import com.google.api.client.json.gson.GsonFactory;
+import com.google.api.services.oauth2.Oauth2;
 import com.manhduc205.ezgear.components.JwtTokenUtil;
 import com.manhduc205.ezgear.components.Translator;
 
@@ -115,27 +117,31 @@ public class AuthServiceImpl implements AuthService {
     @Transactional
     public AuthResponse loginWithGoogle(SocialLoginRequest request) {
         try {
-            // Verify Token với Google
-            GoogleIdTokenVerifier verifier = new GoogleIdTokenVerifier.Builder(new NetHttpTransport(), new GsonFactory())
-                    .setAudience(Collections.singletonList(googleClientId))
-                    .build();
+            log.info("Bắt đầu xác thực Google với Access Token...");
 
-            GoogleIdToken idToken = verifier.verify(request.getToken());
-            if (idToken == null) {
-                throw new RequestException("Invalid Google Token");
+            //  Gọi trực tiếp API của Google bằng WebClient để lấy thông tin User
+            Map googleUserInfo = webClient.get()
+                    .uri("https://www.googleapis.com/oauth2/v3/userinfo")
+                    .header("Authorization", "Bearer " + request.getToken())
+                    .retrieve()
+                    .bodyToMono(Map.class)
+                    .block();
+
+            //Kiểm tra dữ liệu trả về từ Google
+            if (googleUserInfo == null || googleUserInfo.get("email") == null) {
+                log.error("Google API không trả về email hoặc token không hợp lệ");
+                throw new RequestException("Invalid Google Access Token hoặc không có quyền truy cập email");
             }
 
-            GoogleIdToken.Payload payload = idToken.getPayload();
-            String email = payload.getEmail();
-            String googleId = payload.getSubject();
-            String name = (String) payload.get("name");
-            String picture = (String) payload.get("picture");
+            String email = (String) googleUserInfo.get("email");
+            String googleId = (String) googleUserInfo.get("sub"); // 'sub' là định danh duy nhất của Google
+            String name = (String) googleUserInfo.get("name");
 
+            // xử lý lưu DB và tạo JWT của EzGear
             return processSocialLogin(email, name, googleId, "GOOGLE");
 
         } catch (Exception e) {
-            log.error("Google Login Error: ", e);
-            throw new RequestException("Google Login Failed");
+            throw new RequestException("Đăng nhập Google thất bại: " + e.getMessage());
         }
     }
 
@@ -278,6 +284,37 @@ public class AuthServiceImpl implements AuthService {
         } catch (Exception e) {
             log.warn("Error processing logout blacklist: {}", e.getMessage());
         }
+    }
+
+    @Override
+    public AuthResponse refreshToken(String refreshToken) {
+        if( refreshToken == null || refreshToken.isEmpty()) {
+            throw new RequestException("Refresh token is required");
+        }
+        String email;
+        try {
+            email = jwtTokenUtil.getUsernameFromRefreshToken(refreshToken);
+        } catch (Exception e) {
+            throw new RequestException("Refresh token is invalid or expired");
+        }
+        User user = userService.findByEmail(email)
+                .orElseThrow(() -> new RequestException("User not found"));
+        // Kiểm tra refresh token trong Redis
+        Object storedTokenObj = redisService.getRefreshToken(user.getId());
+        String storedToken = storedTokenObj != null ? storedTokenObj.toString() : null;
+        if (storedToken == null || !storedToken.equals(refreshToken)) {
+            throw new RequestException("Refresh token is invalid or expired");
+        }
+        Set<SimpleGrantedAuthority> authorities = user.getUserRoles().stream()
+                .map(userRole -> new SimpleGrantedAuthority("ROLE_" + userRole.getRole().getCode().toUpperCase()))
+                .collect(Collectors.toSet());
+        CustomUserDetails customUserDetails = new CustomUserDetails(user, authorities);
+        UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
+                customUserDetails,
+                null,
+                authorities
+        );
+        return generateAuthResponse(user, authentication);
     }
 
 }

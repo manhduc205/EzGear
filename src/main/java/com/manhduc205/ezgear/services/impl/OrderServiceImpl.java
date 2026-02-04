@@ -21,12 +21,17 @@ import com.manhduc205.ezgear.models.order.OrderItem;
 import com.manhduc205.ezgear.repositories.*;
 import com.manhduc205.ezgear.services.*;
 import com.manhduc205.ezgear.shipping.service.ShippingFeeCalculatorService;
+import jakarta.persistence.criteria.Predicate;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -318,8 +323,27 @@ public class OrderServiceImpl implements OrderService {
         Order order = orderRepo.findByCode(orderCode)
                 .orElseThrow(() -> new RequestException(Translator.toLocale("error.order.not_found_by_code")));
 
-        if (!order.getUserId().equals(userId)) {
+        User currentUser = userRepo.findById(userId).orElseThrow(() -> new DataNotFoundException(
+                Translator.toLocale("error.user.not_found")
+        ));
+
+        boolean isAdmin = currentUser.getUserRoles().stream()
+                .anyMatch(ur -> ur.getRole().getCode().equalsIgnoreCase("ADMIN")
+                        || ur.getRole().getCode().equalsIgnoreCase("SYS_ADMIN"));
+
+        if (!isAdmin && !order.getUserId().equals(userId)) {
             throw new AccessDeniedException(Translator.toLocale("error.order.access_denied"));
+        }
+
+        if (isAdmin) {
+            boolean isSysAdmin = currentUser.getUserRoles().stream()
+                    .anyMatch(ur -> ur.getRole().getCode().equalsIgnoreCase("SYS_ADMIN"));
+
+            if (!isSysAdmin) {
+                if (currentUser.getBranchId() == null || !currentUser.getBranchId().equals(order.getBranchId())) {
+                    throw new AccessDeniedException("Bạn chỉ được xem đơn hàng thuộc chi nhánh của mình.");
+                }
+            }
         }
 
         List<OrderResponse.OrderItemResponse> itemResponses = order.getItems().stream()
@@ -445,22 +469,60 @@ public class OrderServiceImpl implements OrderService {
         Order order = orderRepo.findByCode(orderCode)
                 .orElseThrow(() -> new RequestException(Translator.toLocale("error.order.not_found", orderCode)));
 
-        if (!order.getUserId().equals(userId)) {
+        User currentUser = userRepo.findById(userId).orElseThrow(() -> new DataNotFoundException(
+                Translator.toLocale("error.user.not_found")
+        ));
+
+        boolean isAdmin = currentUser.getUserRoles().stream()
+                .anyMatch(ur -> ur.getRole().getCode().equalsIgnoreCase("ADMIN")
+                        || ur.getRole().getCode().equalsIgnoreCase("SYS_ADMIN"));
+
+        boolean isSysAdmin = currentUser.getUserRoles().stream()
+                .anyMatch(ur -> ur.getRole().getCode().equalsIgnoreCase("SYS_ADMIN"));
+
+        if (!isAdmin && !order.getUserId().equals(userId)) {
             throw new AccessDeniedException(Translator.toLocale("error.common.access_denied"));
         }
 
-        String currentStatus = order.getStatus();
-        if (OrderStatus.WAITING_PAYMENT.toString().equals(currentStatus)) {
-        } else if (OrderStatus.PENDING_SHIPMENT.toString().equals(currentStatus)) {
-            if (!PaymentMethod.COD.equals(order.getPaymentMethod())) {
-                throw new RequestException(Translator.toLocale("error.order.cannot_cancel_bad_status", currentStatus));
+        if (isAdmin && !isSysAdmin) {
+            if (currentUser.getBranchId() == null || !currentUser.getBranchId().equals(order.getBranchId())) {
+                throw new AccessDeniedException(Translator.toLocale("error.order.access_denied_branch"));
             }
-        } else {
-            throw new RequestException(Translator.toLocale("error.order.cannot_cancel_bad_status", currentStatus));
+        }
+
+        String currentStatus = order.getStatus();
+
+        // Các trạng thái KHÔNG được hủy (Đã giao xong, Đã hủy, Đã hoàn trả)
+        if (OrderStatus.COMPLETED.toString().equals(currentStatus) ||
+                OrderStatus.CANCELLED.toString().equals(currentStatus)) {
+            throw new RequestException(Translator.toLocale("error.order.cannot_cancel_finished"));
+        }
+
+        // Đang giao hàng (SHIPPING):
+        // - User: Không được hủy.
+        // - Admin: Được phép hủy (xử lý sự cố).
+        if (OrderStatus.SHIPPING.toString().equals(currentStatus) && !isAdmin) {
+            throw new RequestException(Translator.toLocale("error.order.shipping_cannot_cancel"));
+        }
+
+        // Nếu đơn hàng đã thanh toán (VNPAY) và chưa giao
+        // - User: Thường sẽ chặn hoặc yêu cầu liên hệ CSKH để hoàn tiền.
+        // - Admin: Được phép hủy.
+        if ("PAID".equals(order.getPaymentStatus()) && !isAdmin) {
+            throw new RequestException("Đơn hàng đã thanh toán không thể tự hủy. Vui lòng liên hệ CSKH.");
         }
 
         order.setStatus(OrderStatus.CANCELLED.toString());
         orderRepo.save(order);
+
+        // 6. HOÀN TRẢ TỒN KHO (QUAN TRỌNG)
+        try {
+            stockService.releaseReservation(order.getCode());
+            log.info("Đã hoàn trả tồn kho cho đơn hủy: {}", orderCode);
+        } catch (Exception e) {
+            // Log lỗi nhưng không chặn việc hủy đơn (có thể xử lý hậu kỳ)
+            log.error("Lỗi hoàn trả tồn kho đơn {}: {}", orderCode, e.getMessage());
+        }
     }
 
     @Override
@@ -489,7 +551,119 @@ public class OrderServiceImpl implements OrderService {
 
         order.setStatus(status);
         orderRepo.save(order);
+    }
 
-        // Notify user if needed about status change? (Optional)
+    @Override
+    @PreAuthorize("hasAnyRole('ADMIN', 'SYS_ADMIN')")
+    @Transactional(readOnly = true)
+    public Page<OrderListResponse> getAllOrdersForAdmin(Long userId, String status, Long reqBranchId, String keyword, LocalDateTime startDate, LocalDateTime endDate, Pageable pageable) {
+
+        User admin = userRepo.findById(userId).orElseThrow(
+                () -> new DataNotFoundException(Translator.toLocale("error.user.not_found")));
+
+        boolean isSysAdmin = admin.getUserRoles().stream()
+                .anyMatch(ur -> ur.getRole().getCode().equalsIgnoreCase("SYS_ADMIN"));
+
+        Long filterBranchId = isSysAdmin ? reqBranchId : admin.getBranchId();
+        if (!isSysAdmin && filterBranchId == null) {
+            throw new AccessDeniedException("Tài khoản Admin này chưa được gán vào Chi nhánh nào");
+        }
+
+        Specification<Order> spec = (root, query, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+
+            if (filterBranchId != null) {
+                predicates.add(cb.equal(root.get("branchId"), filterBranchId));
+            }
+
+            if (StringUtils.hasText(status)) {
+                predicates.add(cb.equal(root.get("status"), status));
+            }
+
+            // Lọc theo Khoảng ngày tạo
+            if (startDate != null && endDate != null) {
+                predicates.add(cb.between(root.get("createdAt"), startDate, endDate));
+            } else if (startDate != null) {
+                predicates.add(cb.greaterThanOrEqualTo(root.get("createdAt"), startDate));
+            } else if (endDate != null) {
+                predicates.add(cb.lessThanOrEqualTo(root.get("createdAt"), endDate));
+            }
+
+            // Lọc theo Từ khóa (Mã đơn, Tên người nhận, SĐT)
+            if (StringUtils.hasText(keyword)) {
+                String likePattern = "%" + keyword.toLowerCase() + "%";
+                // Dùng OR để tìm trong nhiều trường
+                Predicate searchPredicate = cb.or(
+                        cb.like(cb.lower(root.get("code")), likePattern),
+                        cb.like(cb.lower(root.get("shippingAddress").get("receiverName")), likePattern),
+                        cb.like(cb.lower(root.get("shippingAddress").get("receiverPhone")), likePattern)
+                );
+                predicates.add(searchPredicate);
+            }
+
+            return cb.and(predicates.toArray(new Predicate[0]));
+        };
+
+        Page<Order> orderPage = orderRepo.findAll(spec, pageable);
+
+        return orderPage.map(order -> {
+            List<OrderListResponse.OrderListItem> itemResponses = order.getItems().stream()
+                    .limit(3)
+                    .map(item -> OrderListResponse.OrderListItem.builder()
+                            .productName(item.getProductNameSnapshot())
+                            .quantity(item.getQuantity())
+                            .price(item.getUnitPrice())
+                            .imageUrl(item.getImageUrlSnapshot())
+                            .build())
+                    .collect(Collectors.toList());
+
+            return OrderListResponse.builder()
+                    .id(order.getId())
+                    .orderCode(order.getCode())
+                    .status(order.getStatus())
+                    .paymentStatus(order.getPaymentStatus())
+                    .paymentMethod(order.getPaymentMethod().name())
+                    .receiverName(order.getShippingAddress() != null ? order.getShippingAddress().getReceiverName() : "")
+                    .grandTotal(order.getGrandTotal())
+                    .createdAt(order.getCreatedAt())
+                    .items(itemResponses)
+                    .build();
+        });
+    }
+
+    @Override
+    @PreAuthorize("hasAnyRole('ADMIN', 'SYS_ADMIN')")
+    @Transactional(rollbackFor = Exception.class)
+    public void confirmPayment(String orderCode, Long adminId) {
+        Order order = orderRepo.findByCode(orderCode)
+                .orElseThrow(() -> new RequestException(Translator.toLocale("error.order.not_found", orderCode)));
+
+        // Check quyền Admin
+        User admin = userRepo.findById(adminId).orElseThrow();
+        boolean isSysAdmin = admin.getUserRoles().stream().anyMatch(ur -> ur.getRole().getCode().equalsIgnoreCase("SYS_ADMIN"));
+
+        if (!isSysAdmin) {
+            if (admin.getBranchId() == null || !admin.getBranchId().equals(order.getBranchId())) {
+                throw new AccessDeniedException(Translator.toLocale("error.order.access_denied"));
+            }
+        }
+
+        if ("PAID".equals(order.getPaymentStatus())) {
+            throw new RequestException("Đơn hàng này đã được thanh toán rồi");
+        }
+
+        order.setPaymentStatus("PAID");
+        if (OrderStatus.WAITING_PAYMENT.toString().equals(order.getStatus())) {
+            order.setStatus(OrderStatus.PENDING_SHIPMENT.toString());
+            stockService.commitReservation(order.getCode());
+        }
+        orderRepo.save(order);
+
+        try {
+            invoiceService.createInvoice(order.getId());
+            log.info("Tự động tạo hóa đơn thành công cho đơn {}", orderCode);
+        } catch (Exception e) {
+            log.error("Tự động tạo hóa đơn thất bại cho đơn {}: {}", orderCode, e.getMessage());
+        }
     }
 }
