@@ -1,4 +1,4 @@
-package com.manhduc205.ezgear.components;
+package com.manhduc205.ezgear.utils;
 import com.manhduc205.ezgear.security.CustomUserDetails;
 import com.manhduc205.ezgear.services.BlacklistService;
 import io.jsonwebtoken.*;
