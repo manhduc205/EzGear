@@ -95,11 +95,12 @@ ghn:
     staging: ${GHN_STAGING_SHOP_ID}
     production: ${GHN_PRODUCTION_SHOP_ID}
 vnpay:
-  tmnCode: XH7151UH           # mã merchant VNPay cấp
-  hashSecret: LZBAKJY03QIIOD4UBY981Z9LEDY5ZX9W     # chuỗi bí mật dùng để ký
+  tmnCode: XH7151UH
+  hashSecret: LZBAKJY03QIIOD4UBY981Z9LEDY5ZX9W
   payUrl: https://sandbox.vnpayment.vn/paymentv2/vpcpay.html
-  returnUrl: http://localhost:8080/api/payment/vnpay/return
-  callbackUrl: http://localhost:8080/api/payment/vnpay/callback
+  returnUrl: https://ezgear.duckdns.org/api/payment/vnpay/return
+  frontend-url: https://ezgear.duckdns.org
+  frontend-path: /modules/checkout/checkout.html
 
 
 #  Ngân hàng	NCB

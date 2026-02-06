@@ -6,12 +6,14 @@ Hệ thống Backend cung cấp RESTful API cho ứng dụng Web và Mobile.
 
 [![CircleCI](https://circleci.com/gh/manhduc205/ezgear.svg?style=svg)](https://app.circleci.com/pipelines/github/manhduc205/ezgear)
 
-[![SonarCloud](https://sonarcloud.io/images/project_badges/sonarcloud-black.svg)](https://sonarcloud.io/project/overview?id=manhduc205_Ezgear)
-[![Bugs](https://sonarcloud.io/api/project_badges/measure?project=manhduc205_Ezgear&metric=bugs)](https://sonarcloud.io/project/overview?id=manhduc205_Ezgear)
-[![Coverage](https://sonarcloud.io/api/project_badges/measure?project=manhduc205_Ezgear&metric=coverage)](https://sonarcloud.io/project/overview?id=manhduc205_Ezgear)
-[![Lines of Code](https://sonarcloud.io/api/project_badges/measure?project=manhduc205_Ezgear&metric=ncloc)](https://sonarcloud.io/project/overview?id=manhduc205_Ezgear)
+[![SonarCloud](https://sonarcloud.io/images/project_badges/sonarcloud-black.svg)](https://sonarcloud.io/project/overview?id=manhduc205_ezgear)
 
-Trong dự án này, mình demo các tính năng thú vị nhất của [Spring Boot](https://spring.io/projects/spring-boot) để xây dựng kiến trúc hệ thống thương mại điện tử (E-commerce).
+[![Bugs](https://sonarcloud.io/api/project_badges/measure?project=manhduc205_EzGear&metric=bugs)](https://sonarcloud.io/project/overview?id=manhduc205_EzGear)
+
+[![Coverage](https://sonarcloud.io/api/project_badges/measure?project=manhduc205_EzGear&metric=coverage)](https://sonarcloud.io/project/overview?id=manhduc205_EzGear)
+
+[![Lines of Code](https://sonarcloud.io/api/project_badges/measure?project=manhduc205_EzGear&metric=ncloc)](https://sonarcloud.io/project/overview?id=manhduc205_EzGear)
+
 
 ## Giới thiệu 💗💎❤️
 
@@ -78,42 +80,48 @@ ezgear/
 ├── docker-compose.yml            # Docker services configuration
 ├── Dockerfile                    # Docker image build definition
 └── pom.xml                       # Maven dependencies
+```
 Hướng dẫn cài đặt (Getting Started)
 Làm theo các bước sau để thiết lập và chạy dự án:
 
 1. Clone repository:
-Bash
+```bash
 
    git clone [https://github.com/manhduc205/ezgear.git](https://github.com/manhduc205/ezgear.git)
+```
 2. Di chuyển vào thư mục dự án:
-Bash
+```bash
 
   cd ezgear
+  ```
 3. Cấu hình biến môi trường:
 Tạo file .env từ file mẫu .env.example.
 
 Cập nhật các key của bạn (Database, Cloudinary, Mail, JWT Secret...).
 
 4. Build dự án:
-Bash
+```bash
 
   # Sử dụng Maven
   mvn clean install
+  ```
 5. Chạy Docker (Khuyên dùng):
-Bash
+```bash
 
   # Chạy docker-compose để khởi tạo MySQL, Mongo, Redis, Elastic và Backend
   docker-compose up -d --build
+  ```
 6. Khởi tạo Database:
 Database ecommerce sẽ tự động được tạo qua Docker.
 
 Import dữ liệu mẫu (nếu cần) vào MySQL.
 
 7. Chạy ứng dụng (Thủ công):
-Bash
+```bash
 
   # Nếu không dùng Docker cho Backend
   mvn spring-boot:run
+  ```
 Cơ sở dữ liệu (Database Schema)
 Swagger UI
 Truy cập tài liệu API tự động tại: http://localhost:8080/swagger-ui/index.html
