@@ -1,14 +1,12 @@
-![](images/logo_images.png)
 
 # EzGear - E-commerce Backend API
-
+<hr style="height:5px; border:none; color:#333; background-color:#333;">
 Hệ thống Backend cung cấp RESTful API cho ứng dụng Web và Mobile.
 
 [![CircleCI](https://circleci.com/gh/manhduc205/EzGear.svg?style=svg)](https://app.circleci.com/pipelines/github/manhduc205/EzGear)
 
 [![SonarQube Cloud](https://sonarcloud.io/images/project_badges/sonarcloud-light.svg)](https://sonarcloud.io/summary/new_code?id=manhduc205_EzGear)
 
-[![Bugs](https://sonarcloud.io/api/project_badges/measure?project=manhduc205_EzGear&metric=bugs)](https://sonarcloud.io/project/overview?id=manhduc205_EzGear)
 [![Maintainability Rating](https://sonarcloud.io/api/project_badges/measure?project=manhduc205_EzGear&metric=sqale_rating)](https://sonarcloud.io/summary/new_code?id=manhduc205_EzGear)
 [![Security Rating](https://sonarcloud.io/api/project_badges/measure?project=manhduc205_EzGear&metric=security_rating)](https://sonarcloud.io/summary/new_code?id=manhduc205_EzGear)
 [![Duplications](https://sonarcloud.io/api/project_badges/measure?project=manhduc205_EzGear&metric=duplicated_lines_density)](https://sonarcloud.io/project/overview?id=manhduc205_EzGear)
@@ -23,23 +21,24 @@ Chào mừng đến với **EzGear Backend**. Đây là một ứng dụng Sprin
 
 ## Yêu cầu tiên quyết 
 
-✅ Trước khi bắt đầu, hãy đảm bảo máy bạn đáp ứng các yêu cầu sau:
 
-- **Java Development Kit (JDK):** Phiên bản 21 trở lên.
-- **Build tool:** Maven.
-- **Cơ sở dữ liệu:** MySQL 8, MongoDB.
-- **Search Engine:** Elasticsearch 8.x.
-- **Caching:** Redis.
-- **Docker & Docker Compose:** Đã cài đặt và cấu hình.
-- **Công cụ Test:** Postman, Swagger UI.
-- **Tài khoản dịch vụ:** Firebase (FCM), SendGrid, VNPay Sandbox, GHN Token, Google/Facebook Developer App.
+✅ Trước khi bắt đầu, hãy đảm bảo hệ thống của bạn đáp ứng các phiên bản sau:
 
-## Tính năng chính (Features) ✅
+* **Java Development Kit (JDK):** phiên bản `21` trở lên.
+* **Build tool:** `Maven 3.9+`.
+* **Cơ sở dữ liệu:** `MySQL 8.0+`, `MongoDB 6.0+`.
+* **Search Engine:** `Elasticsearch 8.x`.
+* **Caching:** `Redis 7.x`.
+* **Docker & Docker Compose:** Docker version `20.10+` và Compose `2.x+`.
+* **Công cụ Test:** `Postman`, `Swagger UI`.
+* **Tài khoản dịch vụ:** `Firebase (FCM)`, `SendGrid`, `VNPay Sandbox`, `GHN Token`, `Google/Facebook Developer App`.
+
+## Tính năng chính (Features) 
 
 Hệ thống cung cấp đầy đủ các API cần thiết cho một sàn thương mại điện tử hiện đại:
 
 ### 👤 Người dùng (Customer)
-- **Tài khoản:** Đăng ký, đăng nhập (Google/Facebook), quản lý hồ sơ & sổ địa chỉ.
+- **Tài khoản:** Đăng ký, đăng nhập (Google/Facebook), quản lý hồ sơ & địa chỉ nhận hàng.
 - **Mua sắm:** Tìm kiếm sản phẩm, xem tồn kho, quản lý giỏ hàng.
 - **Thanh toán:** Áp dụng Voucher, đặt hàng (COD/VNPay), xem hóa đơn.
 - **Cá nhân:** Theo dõi lịch sử đơn hàng, đánh giá sản phẩm (kèm ảnh).
@@ -49,7 +48,7 @@ Hệ thống cung cấp đầy đủ các API cần thiết cho một sàn thư�
 - **Kho vận:** Quản lý đa chi nhánh, nhập hàng, chuyển kho & điều chỉnh tồn kho…
 - **Vận hành:** Duyệt đơn hàng, tạo vận đơn GHN, danh sách lấy hàng.
 - **Tài chính:** Quản lý hóa đơn , xác nhận thanh toán thủ công/tự động.
-- **Quản lý chung:** Sản phẩm, biến thể (SKU), mã giảm giá , phản hồi đánh giá.
+- **Quản lý chung:** Sản phẩm, biến thể, mã giảm giá , phản hồi đánh giá.
 
 ### 🚀 Tính năng khác (System)
 - **Elasticsearch:** Công cụ tìm kiếm sản phẩm tốc độ cao & đồng bộ dữ liệu.
@@ -58,6 +57,7 @@ Hệ thống cung cấp đầy đủ các API cần thiết cho một sàn thư�
 - **VNPay:** Tích hợp cổng thanh toán trực tuyến an toàn.
 - **Firebase (FCM):** Gửi thông báo đẩy về trạng thái đơn hàng.
 - **OAuth2:** Đăng nhập nhanh bằng Google và Facebook.
+<hr style="height:5px; border:none; color:#333; background-color:#333;">
 
 ## Cấu trúc dự án (Project Structure)
 
@@ -102,7 +102,10 @@ ezgear/
 └── pom.xml                       # Maven dependencies and build config
 
 ```
-Hướng dẫn cài đặt (Getting Started)
+<hr style="height:5px; border:none; color:#333; background-color:#333;">
+
+Hướng dẫn cài đặt và chạy dự án
+===============================
 Làm theo các bước sau để thiết lập và chạy dự án:
 
 1. Clone repository:
@@ -145,10 +148,36 @@ Truy cập tài liệu API tự động tại: http://localhost:8080/swagger-ui/
 
 API Documentation
 Tài liệu API chi tiết được tích hợp sẵn thông qua Swagger. Bạn có thể xem danh sách endpoints và test trực tiếp trên trình duyệt.
+<hr style="height:5px; border:none; color:#333; background-color:#333;">
+
+## Demo sản phẩm
+### Bạn có thể truy cập website: https://ezgear.duckdns.org (không vào được thì do tôi hết tiền =)))
+
+---
+<p align="center">
+  <b>Chi tiết Sản phẩm </b><br>
+  <img src="images/product-detail.jpg" width="90%" alt="Product Detail">
+</p>
 
 
-## Giấy phép
-Dự án được cấp phép theo [`MIT License`](LICENSE).
+---
+
+<p align="center">
+  <b>Quản lý Đơn hàng </b><br>
+  <img src="images/order.jpg" width="90%" alt="Order Management">
+</p>
+
+---
+<p align="center">
+  <b>Giao diện Quản trị</b><br>
+  <img src="images/admin.jpg" width="90%" alt="Admin Dashboard">
+</p>
+
+---
+## Liên hệ
+- **Email:** nguyenduc2005qo@email.com
+- **LinkedIn:** [Nguyễn Mạnh Đức](https://www.linkedin.com/in/%C4%91%E1%BB%A9c-nguy%E1%BB%85n-536199317/)
+
 
 ```text
 MIT License
