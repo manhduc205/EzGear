@@ -4,14 +4,14 @@
 
 Hệ thống Backend cung cấp RESTful API cho ứng dụng Web và Mobile.
 
-[![CircleCI](https://circleci.com/gh/manhduc205/ezgear.svg?style=svg)](https://app.circleci.com/pipelines/github/manhduc205/ezgear)
+[![CircleCI](https://circleci.com/gh/manhduc205/EzGear.svg?style=svg)](https://app.circleci.com/pipelines/github/manhduc205/EzGear)
 
-[![SonarCloud](https://sonarcloud.io/images/project_badges/sonarcloud-black.svg)](https://sonarcloud.io/project/overview?id=manhduc205_ezgear)
+[![SonarQube Cloud](https://sonarcloud.io/images/project_badges/sonarcloud-light.svg)](https://sonarcloud.io/summary/new_code?id=manhduc205_EzGear)
 
 [![Bugs](https://sonarcloud.io/api/project_badges/measure?project=manhduc205_EzGear&metric=bugs)](https://sonarcloud.io/project/overview?id=manhduc205_EzGear)
-
-[![Coverage](https://sonarcloud.io/api/project_badges/measure?project=manhduc205_EzGear&metric=coverage)](https://sonarcloud.io/project/overview?id=manhduc205_EzGear)
-
+[![Maintainability Rating](https://sonarcloud.io/api/project_badges/measure?project=manhduc205_EzGear&metric=sqale_rating)](https://sonarcloud.io/summary/new_code?id=manhduc205_EzGear)
+[![Security Rating](https://sonarcloud.io/api/project_badges/measure?project=manhduc205_EzGear&metric=security_rating)](https://sonarcloud.io/summary/new_code?id=manhduc205_EzGear)
+[![Duplications](https://sonarcloud.io/api/project_badges/measure?project=manhduc205_EzGear&metric=duplicated_lines_density)](https://sonarcloud.io/project/overview?id=manhduc205_EzGear)
 [![Lines of Code](https://sonarcloud.io/api/project_badges/measure?project=manhduc205_EzGear&metric=ncloc)](https://sonarcloud.io/project/overview?id=manhduc205_EzGear)
 
 
@@ -21,7 +21,7 @@ Chào mừng đến với **EzGear Backend**. Đây là một ứng dụng Sprin
 
 Ứng dụng tích hợp sâu các dịch vụ bên thứ ba như thanh toán **VNPay**, vận chuyển **GHN**, lưu trữ **Cloudinary** và thông báo **Firebase**. Dự án được thiết kế để dễ dàng triển khai trên môi trường container hóa với **Docker**.
 
-## Yêu cầu tiên quyết (Prerequisites) 🌀
+## Yêu cầu tiên quyết 
 
 ✅ Trước khi bắt đầu, hãy đảm bảo máy bạn đáp ứng các yêu cầu sau:
 
@@ -64,34 +64,53 @@ Hệ thống cung cấp đầy đủ các API cần thiết cho một sàn thư�
 ```plaintext
 ezgear/
 │
-├── data/                         # Dữ liệu lưu trữ bền vững cho Docker
-├── src/main/java/com/manhduc205/ezgear/
-│   ├── components/               # Custom Spring components (Cloudinary, Translator)
-│   ├── configurations/           # Configuration classes (Redis, Firebase, Security)
-│   ├── controllers/              # RESTful API controllers
-│   ├── dtos/                     # Data Transfer Objects
-│   ├── elasticsearch/            # Elasticsearch integration logic
-│   ├── models/                   # JPA Entities and Data models
-│   ├── repositories/             # Data Access Layer (JPA/Mongo repositories)
-│   ├── security/                 # Security config, JWT & Auth filters
-│   ├── services/                 # Core business logic layer
-│   ├── shipping/                 # Shipping provider integration (GHN)
-│   └── EzgearApplication.java    # Main Spring Boot application class
+├── data/                         # Persistent data storage for Docker containers
+│   ├── elasticsearch/            # Elasticsearch data volume
+│   └── mongo/                    # MongoDB data volume
+├── src/
+│   ├── main/
+│   │   ├── java/com/manhduc205/ezgear/
+│   │   │   ├── components/       # Custom Spring components (Cloudinary, Translator)
+│   │   │   ├── configurations/   # Configuration classes (Redis, Firebase, Security)
+│   │   │   ├── controllers/      # RESTful API controllers
+│   │   │   ├── dtos/             # Data Transfer Objects
+│   │   │   │   ├── request/      # DTOs for client requests
+│   │   │   │   └── responses/    # DTOs for server responses
+│   │   │   ├── elasticsearch/    # Elasticsearch integration logic
+│   │   │   ├── enums/            # Enumeration types and constants
+│   │   │   ├── exceptions/       # Custom exceptions & Global handler
+│   │   │   ├── mapper/           # MapStruct interfaces for object mapping
+│   │   │   ├── models/           # JPA Entities and Data models
+│   │   │   ├── repositories/     # Data Access Layer (JPA/Mongo repositories)
+│   │   │   ├── security/         # Security config, JWT & Auth filters
+│   │   │   ├── services/         # Core business logic layer
+│   │   │   ├── shipping/         # Shipping provider integration (GHN)
+│   │   │   ├── utils/            # Static utility classes (Helpers)
+│   │   │   └── EzgearApplication.java  # Main Spring Boot application class
+│   │   │
+│   │   └── resources/
+│   │       ├── elasticsearch/    # Elasticsearch settings and JSON configs
+│   │       ├── i18n/             # Internationalization properties (Multi-language)
+│   │       ├── application.yml   # Main application configuration
+│   │       └── ezgear-firebase-adminsdk...json # Firebase service account credentials
+│   │
+│   └── test/                     # Unit and Integration tests
+│
+├── .env                          # Environment variables
 ├── docker-compose.yml            # Docker services configuration
 ├── Dockerfile                    # Docker image build definition
-└── pom.xml                       # Maven dependencies
+└── pom.xml                       # Maven dependencies and build config
+
 ```
 Hướng dẫn cài đặt (Getting Started)
 Làm theo các bước sau để thiết lập và chạy dự án:
 
 1. Clone repository:
 ```bash
-
-   git clone [https://github.com/manhduc205/ezgear.git](https://github.com/manhduc205/ezgear.git)
+   git clone https://github.com/manhduc205/EzGear.git
 ```
 2. Di chuyển vào thư mục dự án:
 ```bash
-
   cd ezgear
   ```
 3. Cấu hình biến môi trường:
@@ -107,7 +126,6 @@ Cập nhật các key của bạn (Database, Cloudinary, Mail, JWT Secret...).
   ```
 5. Chạy Docker (Khuyên dùng):
 ```bash
-
   # Chạy docker-compose để khởi tạo MySQL, Mongo, Redis, Elastic và Backend
   docker-compose up -d --build
   ```
@@ -118,42 +136,21 @@ Import dữ liệu mẫu (nếu cần) vào MySQL.
 
 7. Chạy ứng dụng (Thủ công):
 ```bash
-
-  # Nếu không dùng Docker cho Backend
   mvn spring-boot:run
+  # Nếu không dùng Docker cho Backend
   ```
 Cơ sở dữ liệu (Database Schema)
 Swagger UI
 Truy cập tài liệu API tự động tại: http://localhost:8080/swagger-ui/index.html
 
-PostMan Client
-Công nghệ sử dụng (Technologies Used)
-Java 21: Ngôn ngữ lập trình chính.
-
-Spring Boot 3.5.5: Framework phát triển ứng dụng Enterprise.
-
-Maven: Quản lý dependency và build tool.
-
-Database: MySQL 8 (JPA), MongoDB (Logs/Chat).
-
-Elasticsearch: Search Engine tốc độ cao.
-
-Redis: In-memory caching & session storage.
-
-Security: JWT, OAuth2, Spring Security.
-
-Integration: VNPay, GHN, SendGrid, Firebase, Cloudinary.
-
 API Documentation
 Tài liệu API chi tiết được tích hợp sẵn thông qua Swagger. Bạn có thể xem danh sách endpoints và test trực tiếp trên trình duyệt.
 
-Contributing
-Nếu bạn muốn đóng góp cho sự phát triển của dự án, vui lòng tuân thủ các hướng dẫn đóng góp của chúng tôi. Tạo Pull Request hoặc mở Issue để thảo luận.
 
-License
-Dự án được cấp phép theo MIT License.
+## Giấy phép
+Dự án được cấp phép theo [`MIT License`](LICENSE).
 
-Plaintext
-
+```text
 MIT License
-Copyright (c) 2024 Mạnh Đức
+Copyright (c) 2025 Nguyễn Đức
+```
