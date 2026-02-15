@@ -2,11 +2,13 @@ package com.manhduc205.ezgear.dtos.responses.product;
 
 import lombok.Builder;
 import lombok.Data;
+
+import java.io.Serializable;
 import java.util.List;
 
 @Data
 @Builder
-public class ProductDetailResponse {
+public class ProductDetailResponse implements Serializable {
     private Long id;
     private String name;
     private String slug;

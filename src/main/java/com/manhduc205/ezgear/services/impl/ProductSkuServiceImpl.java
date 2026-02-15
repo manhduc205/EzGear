@@ -19,6 +19,7 @@ import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -38,6 +39,7 @@ public class ProductSkuServiceImpl implements ProductSkuService {
     private final ProductEsService productEsService;
 
     @Override
+    @CacheEvict(value = "product_details", allEntries = true)
     public ProductSkuDTO createProductSku(ProductSkuDTO productSkuDTO) {
         Product product = productRepository.findById(productSkuDTO.getProductId())
                 .orElseThrow(() -> new EntityNotFoundException(
@@ -70,6 +72,7 @@ public class ProductSkuServiceImpl implements ProductSkuService {
     }
 
     @Override
+    @CacheEvict(value = "product_details", allEntries = true)
     public ProductSkuDTO updateProductSku(Long id, ProductSkuDTO productSkuDTO) {
         ProductSKU productSKU = productSkuRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException(
@@ -101,12 +104,13 @@ public class ProductSkuServiceImpl implements ProductSkuService {
         return mapToDto(saved);
     }
     @Override
+    @CacheEvict(value = "product_details", allEntries = true)
     public void deleteProductSku(Long id) {
         ProductSKU sku = productSkuRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException(
                         Translator.toLocale("error.product_sku.not_found_by_id", id)
                 ));
-        sku.setIsActive(false);  // soft delete tránh lỗi nếu SKU từng xh trong đơn hàng
+        sku.setIsActive(false);
         productSkuRepository.save(sku);
         productEsService.syncProductToEs(sku.getProduct());
     }
@@ -114,7 +118,6 @@ public class ProductSkuServiceImpl implements ProductSkuService {
     @Override
     public Page<ProductThumbnailResponse> searchProductSkus(ProductSkuSearchRequest request) {
         Specification<ProductSKU> spec = (root, query, cb) -> {
-            // FIX N+1: Chỉ fetch Join Product khi đây là query lấy dữ liệu
             if (Long.class != query.getResultType()) {
                 root.fetch("product", JoinType.LEFT);
             }

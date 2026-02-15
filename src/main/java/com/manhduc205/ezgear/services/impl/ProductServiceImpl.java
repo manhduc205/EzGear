@@ -16,6 +16,8 @@ import com.manhduc205.ezgear.services.ProductService;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.persistence.criteria.Predicate; // 🟢 Cần cho Specification
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page; // 🟢 Cần cho phân trang
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -165,6 +167,7 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
+    @CacheEvict(value = "product_details", key = "#productDTO.slug")
     @Transactional
     public AdminProductDetailResponse updateProduct(Long id, ProductDTO productDTO, MultipartFile imageFile) throws IOException {
         Product existingProduct = productRepository.findById(id)
@@ -203,6 +206,7 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
+    @CacheEvict(value = "product_details", key = "#id")
     @Transactional
     public void deleteProduct(Long id) throws Exception {
         Product existingProduct = productRepository.findById(id)
@@ -262,6 +266,7 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
+    @Cacheable(value = "product_details", key = "#slug")
     @Transactional(readOnly = true)
     public ProductDetailResponse getProductDetail(String slug) {
         Product product = productRepository.findBySlugAndIsActiveTrue(slug)
