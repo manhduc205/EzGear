@@ -1,7 +1,6 @@
 package com.manhduc205.ezgear.elasticsearch.services;
 
 import co.elastic.clients.elasticsearch._types.query_dsl.Operator;
-import co.elastic.clients.elasticsearch._types.query_dsl.TextQueryType;
 import com.manhduc205.ezgear.elasticsearch.documents.ProductDocument;
 import com.manhduc205.ezgear.elasticsearch.repositories.ProductSearchRepository;
 import com.manhduc205.ezgear.models.Product;
@@ -16,6 +15,7 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -25,13 +25,19 @@ import java.util.List;
 //Multi-match Query : tìm kiếm trên nhiều trường
 public class ProductEsService {
 
-    private final ProductSearchRepository productSearchRepository;
-    private final ElasticsearchOperations elasticsearchOperations;
+    private final Optional<ProductSearchRepository> productSearchRepository;
+    private final Optional<ElasticsearchOperations> elasticsearchOperations;
+
+    public boolean isEnabled() {
+        return productSearchRepository.isPresent() && elasticsearchOperations.isPresent();
+    }
 
     // chuyên đồng bộ dữ liệu sản phẩm lên Elasticsearch
     @Async
     public void syncProductToEs(Product product) {
-        if (product == null) return;
+        if (product == null || !isEnabled()) {
+            return;
+        }
 
         Long displayPrice = 0L;
         if (product.getProductSkus() != null && !product.getProductSkus().isEmpty()) {
@@ -58,12 +64,12 @@ public class ProductEsService {
                 .createdAt(product.getCreatedAt())
                 .build();
 
-        productSearchRepository.save(doc);
+        productSearchRepository.orElseThrow().save(doc);
     }
 
     @Async
     public void deleteFromEs(Long id) {
-        productSearchRepository.deleteById(id);
+        productSearchRepository.ifPresent(repository -> repository.deleteById(id));
     }
     // dùng native query để tìm kiếm sản phẩm
     public Page<ProductDocument> searchProducts(String keyword, String sortBy, String order, int page, int size) {
@@ -90,7 +96,8 @@ public class ProductEsService {
                 })
                 .withPageable(pageable)
                 .build();
-        SearchHits<ProductDocument> searchHits = elasticsearchOperations.search(nativeQuery, ProductDocument.class);
+        SearchHits<ProductDocument> searchHits = elasticsearchOperations.orElseThrow()
+                .search(nativeQuery, ProductDocument.class);
         // Convert kq
         List<ProductDocument> products = searchHits.stream()
                 .map(SearchHit::getContent)

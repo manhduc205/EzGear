@@ -41,6 +41,14 @@ public class ProductController {
     private final ProductEsService productEsService;
     private final ProductRepository productRepository;
 
+    private ResponseEntity<?> searchUnavailable() {
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(ApiResponse.builder()
+                        .success(false)
+                        .message("Chức năng tìm kiếm đang tạm bảo trì")
+                        .build());
+    }
+
     // tìm kiếm bên người dùng
     @GetMapping("/search/es")
     public ResponseEntity<?> searchProductsEs(
@@ -50,6 +58,9 @@ public class ProductController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int limit
     ) {
+        if (!productEsService.isEnabled()) {
+            return searchUnavailable();
+        }
         try {
             Page<ProductDocument> result = productEsService.searchProducts(keyword, sortBy, order, page, limit);
             return ResponseEntity.ok(ApiResponse.builder()
@@ -68,6 +79,9 @@ public class ProductController {
     @PreAuthorize("hasAnyRole('ADMIN', 'SYS_ADMIN')")
     @PostMapping("/admin/sync-es")
     public ResponseEntity<?> syncAllDataToElasticsearch() {
+        if (!productEsService.isEnabled()) {
+            return searchUnavailable();
+        }
         try {
             List<Product> allProducts = productRepository.findAll();
             int count = 0;
