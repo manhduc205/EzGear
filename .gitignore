@@ -35,3 +35,13 @@ build/
 
 #eslasticsearch
 data/
+
+*-firebase-adminsdk-*.json
+firebase.json
+mysql.env
+mongo.env
+.env
+*.env
+src/main/resources/*firebase-adminsdk*.json
+secrets/
+data/

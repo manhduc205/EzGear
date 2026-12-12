@@ -1,21 +1,11 @@
+FROM maven:3.9.9-eclipse-temurin-21 AS build
+WORKDIR /app
+COPY pom.xml .
+COPY src ./src
+RUN mvn clean package -DskipTests
 
 FROM eclipse-temurin:21-jre-alpine
-
-# Tạo user 'ezgear' để chạy ứng dụng cho bảo mật
-RUN addgroup -S ezgear && adduser -S ezgear -G ezgear
-
-# Tạo thư mục làm việc
 WORKDIR /app
-
-ARG JAR_FILE=target/*.jar
-COPY ${JAR_FILE} app.jar
-
-RUN chown ezgear:ezgear app.jar
-
-USER ezgear:ezgear
-
+COPY --from=build /app/target/*.jar app.jar
+EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "app.jar"]
-
-# -d: Chạy container ở chế độ nền (detach mode)
-# -p 8080:8080: Chuyển tiếp cổng 8080 từ container sang cổng 8080 trên máy tính host
-# -v "$(pwd):/app": Mount thư mục hiện tại của máy tính host vào /app trong container
