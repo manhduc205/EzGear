@@ -24,8 +24,15 @@ spring:
         dialect: org.hibernate.dialect.MySQL8Dialect
 
   data:
+    redis:
+      host: ${SPRING_DATA_REDIS_HOST:${REDIS_HOST:redis}}
+      port: ${SPRING_DATA_REDIS_PORT:${REDIS_PORT:6379}}
     mongodb:
       uri: ${MONGO_URI}
     elasticsearch:
       repositories:
         enabled: false
+
+logging:
+  level:
+    org.springframework.web: INFO
